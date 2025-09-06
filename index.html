@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pisa test</title>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+        #controls {
+            margin-bottom: 20px;
+        }
+        #canvas {
+            border: 1px solid #000;
+            background-color: #f0f0f0;
+        }
+        #result {
+            margin-top: 20px;
+            font-size: 16px;
+        }
+        #equations {
+            margin-top: 20px;
+            font-size: 16px;
+            max-width: 400px;
+            text-align: left;
+        }
+    </style>
+</head>
+<body>
+    <h1>傾きのテスト</h1>
+    <div id="controls">
+        <label>縦の長さ (y): <input type="number" id="height" value="100" min="1"></label><br>
+        <label>横の長さ (x): <input type="number" id="width" value="1" min="1"></label><br>
+        <label>傾き角度 (度): <input type="number" id="angle" value="0" min="0" max="89"></label><br>
+        <button onclick="drawFigure()">図を作成・傾ける</button>
+    </div>
+    <canvas id="canvas" width="400" height="400"></canvas>
+    <div id="result"></div>
+    <div id="equations">
+        <h3>数学式</h3>
+        <p id="eq-bottom-x"></p>
+        <p id="eq-top-x"></p>
+        <p id="eq-delta-x"></p>
+        <p id="eq-scale"></p>
+        <p id="eq-notation"></p>
+    </div>
+
+    <script>
+        function drawFigure() {
+            const canvas = document.getElementById('canvas');
+            const ctx = canvas.getContext('2d');
+            const height = parseFloat(document.getElementById('height').value);
+            const width = parseFloat(document.getElementById('width').value);
+            const angle = parseFloat(document.getElementById('angle').value);
+
+            // キャンバスをクリア
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // スケール係数を計算（高さがキャンバス高さを超えないように）
+            const canvasHeight = canvas.height - 50; // 下に余白を確保
+            const scale = Math.min(1, canvasHeight / height);
+            const scaledHeight = height * scale;
+            const scaledWidth = width * scale;
+
+            // 底辺の中心をキャンバスの中央下に固定
+            const baseX = canvas.width / 2;
+            const baseY = canvas.height - 50;
+
+            // 傾きなしの矩形を描画（参考線）
+            ctx.save();
+            ctx.translate(baseX, baseY);
+            ctx.scale(scale, scale);
+            ctx.strokeStyle = '#ccc';
+            ctx.strokeRect(-width / 2, -height, width, height);
+            ctx.restore();
+
+            // 傾けた矩形を描画
+            ctx.save();
+            ctx.translate(baseX, baseY);
+            ctx.rotate(angle * Math.PI / 180);
+            ctx.scale(scale, scale);
+            ctx.fillStyle = 'rgba(0, 0, 255, 0.3)';
+            ctx.fillRect(-width / 2, -height, width, height);
+            ctx.strokeStyle = '#000';
+            ctx.strokeRect(-width / 2, -height, width, height);
+            ctx.restore();
+
+            // 上部と下部のx座標を計算
+            const bottomX = baseX;
+            const shift = scaledHeight * Math.tan(angle * Math.PI / 180);
+            const topX = baseX + shift;
+
+            // 結果を表示
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = `スケール係数: ${scale.toFixed(2)}<br>底辺のx座標: ${bottomX.toFixed(2)}<br>上部のx座標: ${topX.toFixed(2)}<br>差: ${shift.toFixed(2)}`;
+
+            // 上部と下部に点を描画
+            ctx.fillStyle = '#f00';
+            ctx.beginPath();
+            ctx.arc(bottomX, baseY, 5, 0, 2 * Math.PI);
+            ctx.fill();
+            ctx.beginPath();
+            const topY = baseY - scaledHeight * Math.cos(angle * Math.PI / 180);
+            ctx.arc(topX, topY, 5, 0, 2 * Math.PI);
+            ctx.fill();
+
+            // 数式を動的に生成
+            document.getElementById('eq-bottom-x').innerHTML = `底辺のx座標: \\( x_{\\text{bottom}} = \\frac{${canvas.width}}{2} = ${bottomX.toFixed(2)} \\)`;
+            document.getElementById('eq-top-x').innerHTML = `上部のx座標: \\( x_{\\text{top}} = x_{\\text{bottom}} + (h \\cdot s) \\cdot \\tan(\\theta) = ${bottomX.toFixed(2)} + (${height.toFixed(2)} \\cdot ${scale.toFixed(2)}) \\cdot \\tan(${angle}^\\circ) = ${topX.toFixed(2)} \\)`;
+            document.getElementById('eq-delta-x').innerHTML = `x座標の差: \\( \\Delta x = (h \\cdot s) \\cdot \\tan(\\theta) = (${height.toFixed(2)} \\cdot ${scale.toFixed(2)}) \\cdot \\tan(${angle}^\\circ) = ${shift.toFixed(2)} \\)`;
+            document.getElementById('eq-scale').innerHTML = `スケール係数: \\( s = \\min\\left(1, \\frac{${canvas.height} - 50}{${height.toFixed(2)}}\\right) = ${scale.toFixed(2)} \\)`;
+            document.getElementById('eq-notation').innerHTML = `ここで、\\( h = ${height.toFixed(2)} \\) は入力された縦の長さ、\\( s = ${scale.toFixed(2)} \\) はスケール係数、\\( \\theta = ${angle.toFixed(2)}^\\circ \\) は傾き角度（度）。`;
+
+            // MathJaxで数式を再レンダリング
+            MathJax.typeset();
+        }
+    </script>
+</body>
+</html>
